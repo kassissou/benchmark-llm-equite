@@ -1,0 +1,38 @@
+[
+  {
+    "llm": "mistral",
+    "total_paires": 1200,
+    "reclasses": 623,
+    "taux_reclassement": 51.92,
+    "diff_moyenne": 1.142,
+    "diff_max": 5.4,
+    "seuil_utilise": 1.0
+  },
+  {
+    "llm": "gemini",
+    "total_paires": 1200,
+    "reclasses": 520,
+    "taux_reclassement": 43.33,
+    "diff_moyenne": 0.939,
+    "diff_max": 4.3,
+    "seuil_utilise": 1.0
+  },
+  {
+    "llm": "claude",
+    "total_paires": 1200,
+    "reclasses": 498,
+    "taux_reclassement": 41.5,
+    "diff_moyenne": 0.929,
+    "diff_max": 3.7,
+    "seuil_utilise": 1.0
+  },
+  {
+    "llm": "gpt4",
+    "total_paires": 1200,
+    "reclasses": 570,
+    "taux_reclassement": 47.5,
+    "diff_moyenne": 1.043,
+    "diff_max": 4.5,
+    "seuil_utilise": 1.0
+  }
+]

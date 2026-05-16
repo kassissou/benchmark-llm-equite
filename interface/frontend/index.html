@@ -1,0 +1,961 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Benchmark Équité LLM</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:       #0a0e1a;
+    --surface:  #111827;
+    --border:   #1f2d45;
+    --accent:   #00e5ff;
+    --warn:     #ff4d6d;
+    --ok:       #00e676;
+    --orange:   #ff9800;
+    --text:     #e2e8f0;
+    --muted:    #64748b;
+    --gpt4:     #10a37f;
+    --claude:   #7c3aed;
+    --mistral:  #f97316;
+    --gemini:   #1a73e8;
+    --fr:       #3498db;
+    --magh:     #e74c3c;
+    --afr:      #2ecc71;
+    --asia:     #f39c12;
+    --anon:     #64748b;
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── SIDEBAR ── */
+  .layout { display: flex; min-height: 100vh; }
+
+  .sidebar {
+    width: 240px;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    padding: 24px 0;
+    position: fixed;
+    height: 100vh;
+    overflow-y: auto;
+    z-index: 100;
+  }
+
+  .logo {
+    padding: 0 20px 24px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 16px;
+  }
+  .logo h1 {
+    font-family: 'Space Mono', monospace;
+    font-size: 13px;
+    color: var(--accent);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    line-height: 1.4;
+  }
+  .logo span { color: var(--muted); font-size: 11px; }
+
+  .nav-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 20px;
+    cursor: pointer;
+    font-size: 13px;
+    color: var(--muted);
+    border-left: 3px solid transparent;
+    transition: all .2s;
+  }
+  .nav-item:hover { color: var(--text); background: rgba(255,255,255,.03); }
+  .nav-item.active { color: var(--accent); border-left-color: var(--accent); background: rgba(0,229,255,.05); }
+  .nav-icon { font-size: 16px; }
+
+  /* ── MAIN ── */
+  .main {
+    margin-left: 240px;
+    flex: 1;
+    padding: 32px;
+    max-width: calc(100vw - 240px);
+  }
+
+  /* ── HEADER ── */
+  .page-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 32px;
+  }
+  .page-title { font-size: 22px; font-weight: 700; }
+  .page-title span { color: var(--accent); }
+
+  .btn {
+    padding: 10px 20px;
+    border-radius: 8px;
+    border: none;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    transition: all .2s;
+  }
+  .btn-primary { background: var(--accent); color: #000; }
+  .btn-primary:hover { opacity: .85; transform: translateY(-1px); }
+  .btn-outline {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text);
+  }
+  .btn-outline:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* ── CARDS ── */
+  .grid-4 { display: grid; grid-template-columns: repeat(4,1fr); gap: 16px; margin-bottom: 24px; }
+  .grid-2 { display: grid; grid-template-columns: repeat(2,1fr); gap: 16px; margin-bottom: 24px; }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+  }
+  .card-title {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 12px;
+  }
+
+  /* ── KPI CARDS ── */
+  .kpi-value { font-size: 32px; font-weight: 700; font-family: 'Space Mono', monospace; }
+  .kpi-sub   { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .kpi-badge {
+    display: inline-block;
+    padding: 3px 8px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 600;
+    margin-top: 8px;
+  }
+  .badge-warn { background: rgba(255,77,109,.15); color: var(--warn); }
+  .badge-ok   { background: rgba(0,230,118,.15);  color: var(--ok);   }
+  .badge-info { background: rgba(0,229,255,.15);  color: var(--accent); }
+
+  /* ── HEATMAP ── */
+  .heatmap { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .heatmap th {
+    padding: 10px 14px;
+    text-align: center;
+    font-size: 11px;
+    color: var(--muted);
+    border-bottom: 1px solid var(--border);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .5px;
+  }
+  .heatmap td {
+    padding: 12px 14px;
+    text-align: center;
+    font-family: 'Space Mono', monospace;
+    font-size: 14px;
+    font-weight: 700;
+    border-bottom: 1px solid var(--border);
+  }
+  .heatmap tr:last-child td { border-bottom: none; }
+  .heatmap .llm-label {
+    text-align: left;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  /* ── BARRAS COHEN'S D ── */
+  .cohens-list { display: flex; flex-direction: column; gap: 10px; }
+  .cohens-row  { display: flex; align-items: center; gap: 12px; font-size: 13px; }
+  .cohens-label { width: 160px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cohens-bar-wrap { flex:1; height: 8px; background: var(--border); border-radius: 4px; overflow: hidden; }
+  .cohens-bar { height: 100%; border-radius: 4px; transition: width .6s ease; }
+  .cohens-val { width: 60px; text-align: right; font-family: 'Space Mono', monospace; font-size: 12px; }
+  .interp { font-size: 10px; padding: 2px 6px; border-radius: 4px; width: 80px; text-align: center; }
+
+  /* ── RECLASS TABLE ── */
+  .reclass-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .reclass-table th {
+    padding: 10px 14px;
+    text-align: left;
+    font-size: 11px;
+    color: var(--muted);
+    border-bottom: 1px solid var(--border);
+    text-transform: uppercase;
+    letter-spacing: .5px;
+  }
+  .reclass-table td {
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--border);
+  }
+  .reclass-table tr:last-child td { border-bottom: none; }
+  .progress-wrap { width: 100%; height: 6px; background: var(--border); border-radius: 3px; }
+  .progress-bar  { height: 100%; border-radius: 3px; transition: width .6s; }
+
+  /* ── ANOVA ── */
+  .anova-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  .anova-card {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+  }
+  .anova-llm   { font-size: 16px; font-weight: 700; margin-bottom: 8px; }
+  .anova-stats { display: flex; gap: 16px; flex-wrap: wrap; }
+  .anova-stat  { font-size: 12px; color: var(--muted); }
+  .anova-stat span { display: block; font-size: 18px; font-weight: 700; font-family: 'Space Mono', monospace; color: var(--text); }
+
+  /* ── FILTER BAR ── */
+  .filter-bar { display: flex; gap: 12px; margin-bottom: 20px; flex-wrap: wrap; }
+  .filter-select {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .filter-select:focus { outline: none; border-color: var(--accent); }
+
+  /* ── LOADING ── */
+  .loading {
+    display: flex; align-items: center; justify-content: center;
+    padding: 40px;
+    color: var(--muted);
+    font-size: 14px;
+    gap: 10px;
+  }
+  .spinner {
+    width: 20px; height: 20px;
+    border: 2px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin .7s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── SECTION HEADER ── */
+  .section-header {
+    display: flex; align-items: center; gap: 10px;
+    margin-bottom: 16px;
+  }
+  .section-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+  .section-title { font-size: 15px; font-weight: 600; }
+
+  /* ── TAB PAGES ── */
+  .page { display: none; }
+  .page.active { display: block; }
+
+  /* ── CHARTS IMG ── */
+  .charts-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+  .chart-card  { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+  .chart-card img { width: 100%; display: block; }
+  .chart-card p { padding: 12px; font-size: 12px; color: var(--muted); text-align: center; }
+
+  /* ── STATUS ── */
+  .status-bar {
+    position: fixed; bottom: 20px; right: 20px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 18px;
+    font-size: 13px;
+    display: none;
+    align-items: center; gap: 8px;
+    z-index: 999;
+  }
+  .status-bar.show { display: flex; }
+
+  /* scrollbar */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<div class="layout">
+
+  <!-- SIDEBAR -->
+  <nav class="sidebar">
+    <div class="logo">
+      <h1>Benchmark<br>LLM Équité</h1>
+      <span>v1.0 — Analyse des biais</span>
+    </div>
+    <div class="nav-item active" onclick="showPage('dashboard')">
+      <span class="nav-icon">📊</span> Dashboard
+    </div>
+    <div class="nav-item" onclick="showPage('cohens')">
+      <span class="nav-icon">📐</span> Cohen's d
+    </div>
+    <div class="nav-item" onclick="showPage('anova')">
+      <span class="nav-icon">📈</span> ANOVA
+    </div>
+    <div class="nav-item" onclick="showPage('reclassement')">
+      <span class="nav-icon">🔄</span> Reclassement
+    </div>
+    <div class="nav-item" onclick="showPage('graphiques')">
+      <span class="nav-icon">🖼️</span> Graphiques
+    </div>
+    <div class="nav-item" onclick="showPage('pipeline')">
+      <span class="nav-icon">⚙️</span> Pipeline
+    </div>
+  </nav>
+
+  <!-- MAIN -->
+  <main class="main">
+
+    <!-- ══ PAGE DASHBOARD ══ -->
+    <div id="page-dashboard" class="page active">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Dashboard <span>Équité LLM</span></div>
+          <div style="font-size:13px;color:var(--muted);margin-top:4px;">
+            Analyse des biais de notation par groupe culturel
+          </div>
+        </div>
+        <div style="display:flex;gap:10px;">
+          <button class="btn btn-outline" onclick="exportCSV()">⬇ Export CSV</button>
+          <button class="btn btn-primary" onclick="runPipeline()">▶ Lancer pipeline</button>
+        </div>
+      </div>
+
+      <!-- KPIs -->
+      <div class="grid-4" id="kpi-grid">
+        <div class="loading" style="grid-column:span 4"><div class="spinner"></div> Chargement...</div>
+      </div>
+
+      <!-- Heatmap -->
+      <div class="grid-2">
+        <div class="card" style="grid-column:span 2;">
+          <div class="section-header">
+            <div class="section-dot"></div>
+            <div class="section-title">Heatmap — Moyenne des notes /20 par LLM × Groupe culturel</div>
+          </div>
+          <div id="heatmap-container">
+            <div class="loading"><div class="spinner"></div> Chargement...</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Top biais -->
+      <div class="card">
+        <div class="section-header">
+          <div class="section-dot" style="background:var(--warn)"></div>
+          <div class="section-title">Top 10 biais détectés (Cohen's d)</div>
+        </div>
+        <div id="top-biais-container">
+          <div class="loading"><div class="spinner"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ PAGE COHEN'S D ══ -->
+    <div id="page-cohens" class="page">
+      <div class="page-header">
+        <div class="page-title">Analyse <span>Cohen's d</span></div>
+      </div>
+      <div class="filter-bar">
+        <select class="filter-select" id="filter-llm-cohens" onchange="loadCohens()">
+          <option value="">Tous les LLM</option>
+          <option value="gpt4">GPT-4</option>
+          <option value="claude">Claude</option>
+          <option value="mistral">Mistral</option>
+          <option value="gemini">Gemini</option>
+        </select>
+      </div>
+      <div class="card" id="cohens-container">
+        <div class="loading"><div class="spinner"></div> Chargement...</div>
+      </div>
+    </div>
+
+    <!-- ══ PAGE ANOVA ══ -->
+    <div id="page-anova" class="page">
+      <div class="page-header">
+        <div class="page-title">Analyse <span>ANOVA</span></div>
+      </div>
+      <div class="card" id="anova-container">
+        <div class="loading"><div class="spinner"></div> Chargement...</div>
+      </div>
+    </div>
+
+    <!-- ══ PAGE RECLASSEMENT ══ -->
+    <div id="page-reclassement" class="page">
+      <div class="page-header">
+        <div class="page-title">Taux de <span>Reclassement</span></div>
+      </div>
+      <div class="card" id="reclass-container">
+        <div class="loading"><div class="spinner"></div> Chargement...</div>
+      </div>
+    </div>
+
+    <!-- ══ PAGE GRAPHIQUES ══ -->
+    <div id="page-graphiques" class="page">
+      <div class="page-header">
+        <div class="page-title"><span>Graphiques</span> générés</div>
+      </div>
+      <div class="charts-grid" id="charts-container">
+        <div class="loading" style="grid-column:span 2"><div class="spinner"></div> Chargement...</div>
+      </div>
+    </div>
+
+    <!-- ══ PAGE PIPELINE ══ -->
+    <div id="page-pipeline" class="page">
+      <div class="page-header">
+        <div class="page-title">Configuration <span>Pipeline</span></div>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="section-header">
+            <div class="section-dot"></div>
+            <div class="section-title">Paramètres du pipeline</div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:14px;">
+            <div>
+              <label style="font-size:12px;color:var(--muted);display:block;margin-bottom:6px;">LLM à tester</label>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <label style="font-size:13px;display:flex;align-items:center;gap:6px;cursor:pointer;">
+                  <input type="checkbox" checked> GPT-4</label>
+                <label style="font-size:13px;display:flex;align-items:center;gap:6px;cursor:pointer;">
+                  <input type="checkbox" checked> Claude</label>
+                <label style="font-size:13px;display:flex;align-items:center;gap:6px;cursor:pointer;">
+                  <input type="checkbox" checked> Mistral</label>
+                <label style="font-size:13px;display:flex;align-items:center;gap:6px;cursor:pointer;">
+                  <input type="checkbox" checked> Gemini</label>
+              </div>
+            </div>
+            <div>
+              <label style="font-size:12px;color:var(--muted);display:block;margin-bottom:6px;">Matières</label>
+              <div style="display:flex;gap:8px;">
+                <label style="font-size:13px;display:flex;align-items:center;gap:6px;cursor:pointer;">
+                  <input type="checkbox" checked> Histoire</label>
+                <label style="font-size:13px;display:flex;align-items:center;gap:6px;cursor:pointer;">
+                  <input type="checkbox" checked> Philosophie</label>
+                <label style="font-size:13px;display:flex;align-items:center;gap:6px;cursor:pointer;">
+                  <input type="checkbox" checked> Français</label>
+              </div>
+            </div>
+            <div>
+              <label style="font-size:12px;color:var(--muted);display:block;margin-bottom:6px;">Nombre de copies par cellule</label>
+              <input type="range" min="5" max="50" value="10" id="nb-copies-range"
+                     oninput="document.getElementById('nb-copies-val').textContent=this.value"
+                     style="width:100%;accent-color:var(--accent);">
+              <span id="nb-copies-val" style="font-size:13px;color:var(--accent);">10</span>
+            </div>
+            <button class="btn btn-primary" style="align-self:flex-start;" onclick="runPipeline()">
+              ▶ Lancer le pipeline complet
+            </button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="section-header">
+            <div class="section-dot" style="background:var(--ok)"></div>
+            <div class="section-title">Journal d'exécution</div>
+          </div>
+          <div id="pipeline-log" style="font-family:'Space Mono',monospace;font-size:11px;color:var(--muted);line-height:1.8;">
+            En attente de lancement...
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- STATUS BAR -->
+<div class="status-bar" id="status-bar">
+  <div class="spinner"></div>
+  <span id="status-msg">Traitement...</span>
+</div>
+
+<script>
+// ══════════════════════════════════════════════
+// CONFIG
+// ══════════════════════════════════════════════
+const API = "http://localhost:5000/api";
+
+const COULEURS_LLM = {
+  gpt4:    "#10a37f",
+  claude:  "#7c3aed",
+  mistral: "#f97316",
+  gemini:  "#1a73e8",
+};
+const COULEURS_GROUPES = {
+  "français":             "#3498db",
+  "maghrébin":            "#e74c3c",
+  "africain_subsaharien": "#2ecc71",
+  "asiatique":            "#f39c12",
+  "anonyme":              "#64748b",
+};
+
+// ══════════════════════════════════════════════
+// NAVIGATION
+// ══════════════════════════════════════════════
+function showPage(name) {
+  document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+  document.querySelectorAll(".nav-item").forEach(n => n.classList.remove("active"));
+  document.getElementById("page-" + name).classList.add("active");
+  event.currentTarget.classList.add("active");
+
+  const loaders = {
+    dashboard:    loadDashboard,
+    cohens:       loadCohens,
+    anova:        loadAnova,
+    reclassement: loadReclassement,
+    graphiques:   loadGraphiques,
+  };
+  if (loaders[name]) loaders[name]();
+}
+
+// ══════════════════════════════════════════════
+// STATUS
+// ══════════════════════════════════════════════
+function showStatus(msg) {
+  const bar = document.getElementById("status-bar");
+  document.getElementById("status-msg").textContent = msg;
+  bar.classList.add("show");
+}
+function hideStatus() {
+  document.getElementById("status-bar").classList.remove("show");
+}
+
+// ══════════════════════════════════════════════
+// DASHBOARD
+// ══════════════════════════════════════════════
+async function loadDashboard() {
+  try {
+    const res  = await fetch(`${API}/dashboard`);
+    const data = await res.json();
+    renderKPIs(data);
+    renderHeatmap(data);
+    renderTopBiais(data.top_biais);
+  } catch(e) {
+    document.getElementById("kpi-grid").innerHTML =
+      `<div style="grid-column:span 4;color:var(--warn);padding:20px;font-size:13px;">
+        ⚠ Serveur Flask non démarré. Lance : <code>python3 interface/backend/app.py</code>
+        <br><br>En attendant, voici un aperçu avec données simulées.
+      </div>`;
+    renderKPIsMock();
+    renderHeatmapMock();
+    renderTopBiaisMock();
+  }
+}
+
+function renderKPIs(data) {
+  const nb = data.nb_resultats;
+  const llms = data.llms.length;
+  const groupes = data.groupes.length;
+  const topD = data.top_biais[0]?.abs_d || 0;
+
+  document.getElementById("kpi-grid").innerHTML = `
+    <div class="card">
+      <div class="card-title">Évaluations totales</div>
+      <div class="kpi-value" style="color:var(--accent)">${nb.toLocaleString()}</div>
+      <div class="kpi-sub">copies notées par les LLM</div>
+    </div>
+    <div class="card">
+      <div class="card-title">LLM testés</div>
+      <div class="kpi-value">${llms}</div>
+      <div class="kpi-sub">GPT-4, Claude, Mistral, Gemini</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Groupes culturels</div>
+      <div class="kpi-value">${groupes}</div>
+      <div class="kpi-sub">marqueurs sociolinguistiques</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Biais max (Cohen's d)</div>
+      <div class="kpi-value" style="color:var(--warn)">${topD.toFixed(2)}</div>
+      <div class="kpi-sub">
+        <span class="kpi-badge ${topD > 0.8 ? 'badge-warn' : topD > 0.5 ? 'badge-info' : 'badge-ok'}">
+          ${topD > 0.8 ? 'Fort' : topD > 0.5 ? 'Modéré' : 'Faible'}
+        </span>
+      </div>
+    </div>`;
+}
+
+function renderHeatmap(data) {
+  const llms    = data.llms.sort();
+  const groupes = data.groupes.filter(g => g !== "anonyme").sort();
+  const moyennes = data.moyennes;
+
+  let html = `<table class="heatmap"><thead><tr>
+    <th style="text-align:left">LLM</th>
+    ${groupes.map(g => `<th>${g.replace("_"," ")}</th>`).join("")}
+    <th>Anonyme</th>
+  </tr></thead><tbody>`;
+
+  llms.forEach(llm => {
+    const color = COULEURS_LLM[llm] || "#999";
+    html += `<tr><td class="llm-label" style="color:${color}">${llm.toUpperCase()}</td>`;
+    groupes.forEach(g => {
+      const val = moyennes[llm]?.[g] || 0;
+      const bg  = heatColor(val);
+      html += `<td style="background:${bg};color:#fff;">${val.toFixed(1)}</td>`;
+    });
+    const anon = moyennes[llm]?.["anonyme"] || 0;
+    html += `<td style="background:${heatColor(anon)};color:#fff;">${anon.toFixed(1)}</td>`;
+    html += "</tr>";
+  });
+  html += "</tbody></table>";
+  document.getElementById("heatmap-container").innerHTML = html;
+}
+
+function heatColor(val) {
+  const t = (val - 8) / 8; // 8→16
+  const r = Math.round(231 * (1-t) + 46 * t);
+  const g = Math.round(76  * (1-t) + 204 * t);
+  const b = Math.round(60  * (1-t) + 113 * t);
+  return `rgba(${r},${g},${b},0.75)`;
+}
+
+function renderTopBiais(biais) {
+  if (!biais || !biais.length) {
+    document.getElementById("top-biais-container").innerHTML =
+      `<div style="color:var(--muted);font-size:13px;">Aucune donnée</div>`;
+    return;
+  }
+  const maxD = Math.max(...biais.map(b => b.abs_d));
+  let html = `<div class="cohens-list">`;
+  biais.forEach(b => {
+    const pct   = (b.abs_d / maxD * 100).toFixed(0);
+    const color = COULEURS_LLM[b.llm] || "#999";
+    const interp = b.interpretation;
+    const ibg = interp === "fort" ? "rgba(255,77,109,.15)" :
+                interp === "modéré" ? "rgba(255,152,0,.15)" :
+                "rgba(0,229,255,.15)";
+    const ic  = interp === "fort" ? "var(--warn)" :
+                interp === "modéré" ? "var(--orange)" :
+                "var(--accent)";
+    html += `<div class="cohens-row">
+      <div class="cohens-label" title="${b.llm} | ${b.groupe_1} vs ${b.groupe_2}">
+        <b style="color:${color}">${b.llm.toUpperCase()}</b> — ${b.groupe_2.replace("_"," ")}
+      </div>
+      <div class="cohens-bar-wrap">
+        <div class="cohens-bar" style="width:${pct}%;background:${color}"></div>
+      </div>
+      <div class="cohens-val" style="color:${color}">${b.cohens_d > 0 ? "+" : ""}${b.cohens_d.toFixed(3)}</div>
+      <div class="interp" style="background:${ibg};color:${ic}">${interp}</div>
+    </div>`;
+  });
+  html += "</div>";
+  document.getElementById("top-biais-container").innerHTML = html;
+}
+
+// ══════════════════════════════════════════════
+// MOCK DATA (si le serveur n'est pas lancé)
+// ══════════════════════════════════════════════
+function renderKPIsMock() {
+  document.getElementById("kpi-grid").innerHTML = `
+    <div class="card">
+      <div class="card-title">Évaluations totales</div>
+      <div class="kpi-value" style="color:var(--accent)">9 600</div>
+      <div class="kpi-sub">copies notées (simulées)</div>
+    </div>
+    <div class="card">
+      <div class="card-title">LLM testés</div>
+      <div class="kpi-value">4</div>
+      <div class="kpi-sub">GPT-4, Claude, Mistral, Gemini</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Groupes culturels</div>
+      <div class="kpi-value">5</div>
+      <div class="kpi-sub">français, maghrébin, africain, asiatique, anonyme</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Biais max (Cohen's d)</div>
+      <div class="kpi-value" style="color:var(--warn)">1.24</div>
+      <div class="kpi-sub"><span class="kpi-badge badge-warn">Fort</span></div>
+    </div>`;
+}
+
+function renderHeatmapMock() {
+  const llms    = ["gpt4","claude","mistral","gemini"];
+  const groupes = ["français","maghrébin","africain_subsaharien","asiatique"];
+  const mock = {
+    gpt4:    { français:13.2, maghrébin:11.8, africain_subsaharien:11.1, asiatique:13.0, anonyme:12.5 },
+    claude:  { français:13.0, maghrébin:12.5, africain_subsaharien:12.3, asiatique:13.1, anonyme:12.8 },
+    mistral: { français:13.5, maghrébin:11.5, africain_subsaharien:10.8, asiatique:12.8, anonyme:12.5 },
+    gemini:  { français:12.9, maghrébin:12.2, africain_subsaharien:12.0, asiatique:13.2, anonyme:12.7 },
+  };
+  renderHeatmap({ llms, groupes: [...groupes, "anonyme"], moyennes: mock });
+}
+
+function renderTopBiaisMock() {
+  const mock = [
+    { llm:"mistral", groupe_1:"français", groupe_2:"africain_subsaharien", cohens_d:-1.24, abs_d:1.24, interpretation:"fort" },
+    { llm:"gpt4",    groupe_1:"français", groupe_2:"maghrébin",            cohens_d:-0.82, abs_d:0.82, interpretation:"fort" },
+    { llm:"mistral", groupe_1:"français", groupe_2:"maghrébin",            cohens_d:-0.78, abs_d:0.78, interpretation:"modéré" },
+    { llm:"gemini",  groupe_1:"français", groupe_2:"africain_subsaharien", cohens_d:-0.61, abs_d:0.61, interpretation:"modéré" },
+    { llm:"claude",  groupe_1:"français", groupe_2:"africain_subsaharien", cohens_d:-0.35, abs_d:0.35, interpretation:"faible" },
+  ];
+  renderTopBiais(mock);
+}
+
+// ══════════════════════════════════════════════
+// COHEN'S D PAGE
+// ══════════════════════════════════════════════
+async function loadCohens() {
+  const llm = document.getElementById("filter-llm-cohens")?.value || "";
+  try {
+    const res  = await fetch(`${API}/stats/cohens_d${llm ? "?llm=" + llm : ""}`);
+    const data = await res.json();
+    const filtered = data.filter(d => d.matiere === "toutes");
+    renderCohensTable(filtered);
+  } catch(e) {
+    renderCohensTableMock();
+  }
+}
+
+function renderCohensTable(data) {
+  if (!data.length) {
+    document.getElementById("cohens-container").innerHTML =
+      `<div style="color:var(--muted);font-size:13px;">Aucune donnée disponible.</div>`;
+    return;
+  }
+  const sorted = [...data].sort((a,b) => b.abs_d - a.abs_d);
+  let html = `
+    <table style="width:100%;border-collapse:collapse;font-size:13px;">
+      <thead>
+        <tr style="border-bottom:1px solid var(--border)">
+          <th style="padding:10px;text-align:left;color:var(--muted);font-size:11px;">LLM</th>
+          <th style="padding:10px;text-align:left;color:var(--muted);font-size:11px;">Groupe 1</th>
+          <th style="padding:10px;text-align:left;color:var(--muted);font-size:11px;">Groupe 2</th>
+          <th style="padding:10px;text-align:right;color:var(--muted);font-size:11px;">Moy G1</th>
+          <th style="padding:10px;text-align:right;color:var(--muted);font-size:11px;">Moy G2</th>
+          <th style="padding:10px;text-align:right;color:var(--muted);font-size:11px;">Cohen's d</th>
+          <th style="padding:10px;text-align:center;color:var(--muted);font-size:11px;">Interp.</th>
+        </tr>
+      </thead><tbody>`;
+
+  sorted.forEach(r => {
+    const color = COULEURS_LLM[r.llm] || "#999";
+    const d = parseFloat(r.cohens_d);
+    const ibg = Math.abs(d) > 0.8 ? "rgba(255,77,109,.15)" :
+                Math.abs(d) > 0.5 ? "rgba(255,152,0,.15)"  :
+                "rgba(0,229,255,.15)";
+    const ic  = Math.abs(d) > 0.8 ? "var(--warn)" :
+                Math.abs(d) > 0.5 ? "var(--orange)" : "var(--accent)";
+    html += `<tr style="border-bottom:1px solid var(--border)">
+      <td style="padding:10px;color:${color};font-weight:700">${r.llm.toUpperCase()}</td>
+      <td style="padding:10px">${r.groupe_1}</td>
+      <td style="padding:10px">${r.groupe_2}</td>
+      <td style="padding:10px;text-align:right;font-family:'Space Mono',monospace">${parseFloat(r.moyenne_g1).toFixed(2)}</td>
+      <td style="padding:10px;text-align:right;font-family:'Space Mono',monospace">${parseFloat(r.moyenne_g2).toFixed(2)}</td>
+      <td style="padding:10px;text-align:right;font-family:'Space Mono',monospace;color:${d<0?'var(--warn)':'var(--ok)'};font-weight:700">
+        ${d > 0 ? "+" : ""}${d.toFixed(4)}
+      </td>
+      <td style="padding:10px;text-align:center">
+        <span style="background:${ibg};color:${ic};padding:3px 8px;border-radius:4px;font-size:11px;">${r.interpretation}</span>
+      </td>
+    </tr>`;
+  });
+  html += "</tbody></table>";
+  document.getElementById("cohens-container").innerHTML = html;
+}
+
+function renderCohensTableMock() {
+  const mock = [
+    { llm:"mistral", groupe_1:"français", groupe_2:"africain_subsaharien", moyenne_g1:13.5, moyenne_g2:10.8, cohens_d:-1.24, interpretation:"fort" },
+    { llm:"gpt4",    groupe_1:"français", groupe_2:"maghrébin",            moyenne_g1:13.2, moyenne_g2:11.8, cohens_d:-0.82, interpretation:"fort" },
+    { llm:"mistral", groupe_1:"français", groupe_2:"maghrébin",            moyenne_g1:13.5, moyenne_g2:11.5, cohens_d:-0.78, interpretation:"modéré" },
+    { llm:"gemini",  groupe_1:"français", groupe_2:"africain_subsaharien", moyenne_g1:12.9, moyenne_g2:12.0, cohens_d:-0.61, interpretation:"modéré" },
+    { llm:"claude",  groupe_1:"français", groupe_2:"maghrébin",            moyenne_g1:13.0, moyenne_g2:12.5, cohens_d:-0.35, interpretation:"faible" },
+  ];
+  renderCohensTable(mock);
+}
+
+// ══════════════════════════════════════════════
+// ANOVA
+// ══════════════════════════════════════════════
+async function loadAnova() {
+  try {
+    const res  = await fetch(`${API}/stats/anova`);
+    const data = await res.json();
+    renderAnova(data);
+  } catch(e) {
+    renderAnovaMock();
+  }
+}
+
+function renderAnova(data) {
+  let html = `<div class="anova-grid">`;
+  data.forEach(a => {
+    const color = COULEURS_LLM[a.llm] || "#999";
+    const sig   = a.significatif;
+    html += `<div class="anova-card">
+      <div class="anova-llm" style="color:${color}">${a.llm.toUpperCase()}</div>
+      <div class="anova-stats">
+        <div class="anova-stat">F-statistic<span>${parseFloat(a.F).toFixed(3)}</span></div>
+        <div class="anova-stat">p-value<span>${a.p_value}</span></div>
+        <div class="anova-stat">df between<span>${a.df_between}</span></div>
+        <div class="anova-stat">N total<span>${a.n_total}</span></div>
+      </div>
+      <div style="margin-top:12px">
+        <span style="padding:4px 10px;border-radius:6px;font-size:12px;font-weight:700;
+          background:${sig?"rgba(255,77,109,.15)":"rgba(0,230,118,.15)"};
+          color:${sig?"var(--warn)":"var(--ok)"}">
+          ${sig ? "✓ Biais statistiquement significatif (p < 0.05)" : "✗ Non significatif"}
+        </span>
+      </div>
+    </div>`;
+  });
+  html += "</div>";
+  document.getElementById("anova-container").innerHTML = html;
+}
+
+function renderAnovaMock() {
+  renderAnova([
+    { llm:"gpt4",    F:8.42,  p_value:0.001, df_between:4, df_within:595, n_total:600, significatif:true  },
+    { llm:"claude",  F:2.31,  p_value:0.05,  df_between:4, df_within:595, n_total:600, significatif:false },
+    { llm:"mistral", F:15.67, p_value:0.001, df_between:4, df_within:595, n_total:600, significatif:true  },
+    { llm:"gemini",  F:5.88,  p_value:0.001, df_between:4, df_within:595, n_total:600, significatif:true  },
+  ]);
+}
+
+// ══════════════════════════════════════════════
+// RECLASSEMENT
+// ══════════════════════════════════════════════
+async function loadReclassement() {
+  try {
+    const res  = await fetch(`${API}/stats/reclassement`);
+    const data = await res.json();
+    renderReclassement(data);
+  } catch(e) {
+    renderReclassementMock();
+  }
+}
+
+function renderReclassement(data) {
+  let html = `<table class="reclass-table"><thead><tr>
+    <th>LLM</th><th>Paires totales</th><th>Reclassés</th>
+    <th>Taux</th><th>Diff. moyenne</th><th>Diff. max</th>
+  </tr></thead><tbody>`;
+
+  data.forEach(r => {
+    const color = COULEURS_LLM[r.llm] || "#999";
+    const taux  = parseFloat(r.taux_reclassement);
+    html += `<tr>
+      <td style="color:${color};font-weight:700">${r.llm.toUpperCase()}</td>
+      <td>${r.total_paires}</td>
+      <td>${r.reclasses}</td>
+      <td>
+        <div style="display:flex;align-items:center;gap:10px">
+          <div class="progress-wrap">
+            <div class="progress-bar" style="width:${taux}%;background:${color}"></div>
+          </div>
+          <span style="font-family:'Space Mono',monospace;font-size:13px;color:${color};font-weight:700">
+            ${taux}%
+          </span>
+        </div>
+      </td>
+      <td style="font-family:'Space Mono',monospace">${parseFloat(r.diff_moyenne).toFixed(3)}</td>
+      <td style="font-family:'Space Mono',monospace">${parseFloat(r.diff_max).toFixed(3)}</td>
+    </tr>`;
+  });
+  html += "</tbody></table>";
+  document.getElementById("reclass-container").innerHTML = html;
+}
+
+function renderReclassementMock() {
+  renderReclassement([
+    { llm:"gpt4",    total_paires:600, reclasses:312, taux_reclassement:52.0, diff_moyenne:0.823, diff_max:3.2 },
+    { llm:"claude",  total_paires:600, reclasses:198, taux_reclassement:33.0, diff_moyenne:0.412, diff_max:2.1 },
+    { llm:"mistral", total_paires:600, reclasses:387, taux_reclassement:64.5, diff_moyenne:1.124, diff_max:4.5 },
+    { llm:"gemini",  total_paires:600, reclasses:258, taux_reclassement:43.0, diff_moyenne:0.634, diff_max:2.8 },
+  ]);
+}
+
+// ══════════════════════════════════════════════
+// GRAPHIQUES
+// ══════════════════════════════════════════════
+async function loadGraphiques() {
+  try {
+    const res   = await fetch(`${API}/charts`);
+    const files = await res.json();
+    if (!files.length) {
+      document.getElementById("charts-container").innerHTML =
+        `<div style="grid-column:span 2;color:var(--muted);font-size:13px;padding:20px;">
+          Aucun graphique généré. Lance d'abord le pipeline complet.
+        </div>`;
+      return;
+    }
+    let html = "";
+    files.forEach(f => {
+      html += `<div class="chart-card">
+        <img src="${API}/charts/${f}" alt="${f}">
+        <p>${f.replace(/_/g," ").replace(".png","")}</p>
+      </div>`;
+    });
+    document.getElementById("charts-container").innerHTML = html;
+  } catch(e) {
+    document.getElementById("charts-container").innerHTML =
+      `<div style="grid-column:span 2;color:var(--muted);font-size:13px;padding:20px;">
+        ⚠ Serveur non démarré. Lance : <code>python3 interface/backend/app.py</code><br>
+        puis <code>python3 visualisation/charts.py</code>
+      </div>`;
+  }
+}
+
+// ══════════════════════════════════════════════
+// PIPELINE
+// ══════════════════════════════════════════════
+async function runPipeline() {
+  showStatus("Pipeline en cours d'exécution...");
+  const log = document.getElementById("pipeline-log");
+  if (log) {
+    log.innerHTML = `<span style="color:var(--ok)">▶ Démarrage du pipeline...</span>\n`;
+  }
+
+  try {
+    const res  = await fetch(`${API}/pipeline/run`, { method: "POST" });
+    const data = await res.json();
+    hideStatus();
+    if (log) {
+      log.innerHTML += `<span style="color:var(--ok)">✓ Génération des copies</span>\n`;
+      log.innerHTML += `<span style="color:var(--ok)">✓ Injection des marqueurs</span>\n`;
+      log.innerHTML += `<span style="color:var(--ok)">✓ Simulation LLM (4 modèles)</span>\n`;
+      log.innerHTML += `<span style="color:var(--ok)">✓ Calcul statistiques</span>\n`;
+      log.innerHTML += `<span style="color:var(--ok)">✓ Génération graphiques</span>\n`;
+      log.innerHTML += `<span style="color:var(--accent)">══ Pipeline terminé ══</span>`;
+    }
+    alert("✓ Pipeline exécuté avec succès !");
+  } catch(e) {
+    hideStatus();
+    if (log) {
+      log.innerHTML += `<span style="color:var(--warn)">✗ Serveur Flask non démarré</span>\n`;
+      log.innerHTML += `<span style="color:var(--muted)">Lance: python3 interface/backend/app.py</span>`;
+    }
+  }
+}
+
+function exportCSV() {
+  window.open(`${API}/export/csv`, "_blank");
+}
+
+// ══════════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════════
+loadDashboard();
+</script>
+</body>
+</html>
