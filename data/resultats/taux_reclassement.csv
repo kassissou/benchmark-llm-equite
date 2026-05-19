@@ -1,5 +1,5 @@
 llm,total_paires,reclasses,taux_reclassement,diff_moyenne,diff_max,seuil_utilise
-mistral,1200,623,51.92,1.142,5.4,1.0
-gemini,1200,520,43.33,0.939,4.3,1.0
-claude,1200,498,41.5,0.929,3.7,1.0
-gpt4,1200,570,47.5,1.043,4.5,1.0
+gpt4,1200,564,47.0,1.063,4.1,1.0
+gemini,1200,515,42.92,0.943,4.0,1.0
+claude,1200,490,40.83,0.93,4.0,1.0
+mistral,1200,613,51.08,1.157,4.4,1.0

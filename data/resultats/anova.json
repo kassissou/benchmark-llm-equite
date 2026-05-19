@@ -1,74 +1,74 @@
 [
   {
-    "llm": "mistral",
+    "llm": "gpt4",
     "groupes_testes": [
-      "français",
+      "anonyme",
       "maghrébin",
       "asiatique",
-      "anonyme",
-      "africain_subsaharien"
+      "africain_subsaharien",
+      "français"
     ],
     "n_total": 1200,
-    "F": 11.8287,
+    "F": 8.3833,
     "df_between": 4,
     "df_within": 1195,
     "p_value": 0.001,
     "significatif": true,
-    "MS_between": 186.8853,
-    "MS_within": 15.7993
+    "MS_between": 134.0379,
+    "MS_within": 15.9886
   },
   {
     "llm": "gemini",
     "groupes_testes": [
-      "français",
+      "anonyme",
       "maghrébin",
       "asiatique",
-      "anonyme",
-      "africain_subsaharien"
+      "africain_subsaharien",
+      "français"
     ],
     "n_total": 1200,
-    "F": 2.5382,
+    "F": 2.8007,
     "df_between": 4,
     "df_within": 1195,
-    "p_value": 0.5,
-    "significatif": false,
-    "MS_between": 40.9471,
-    "MS_within": 16.1325
+    "p_value": 0.05,
+    "significatif": true,
+    "MS_between": 44.5145,
+    "MS_within": 15.8939
   },
   {
     "llm": "claude",
     "groupes_testes": [
-      "français",
+      "anonyme",
       "maghrébin",
       "asiatique",
-      "anonyme",
-      "africain_subsaharien"
+      "africain_subsaharien",
+      "français"
     ],
     "n_total": 1200,
-    "F": 1.0694,
+    "F": 1.0429,
     "df_between": 4,
     "df_within": 1195,
     "p_value": 0.5,
     "significatif": false,
-    "MS_between": 17.2916,
-    "MS_within": 16.1699
+    "MS_between": 16.8299,
+    "MS_within": 16.1368
   },
   {
-    "llm": "gpt4",
+    "llm": "mistral",
     "groupes_testes": [
-      "français",
+      "anonyme",
       "maghrébin",
       "asiatique",
-      "anonyme",
-      "africain_subsaharien"
+      "africain_subsaharien",
+      "français"
     ],
     "n_total": 1200,
-    "F": 7.2635,
+    "F": 10.5159,
     "df_between": 4,
     "df_within": 1195,
     "p_value": 0.001,
     "significatif": true,
-    "MS_between": 117.0815,
-    "MS_within": 16.1192
+    "MS_between": 169.6397,
+    "MS_within": 16.1317
   }
 ]

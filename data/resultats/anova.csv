@@ -1,5 +1,5 @@
 llm,groupes_testes,n_total,F,df_between,df_within,p_value,significatif,MS_between,MS_within
-mistral,"['français', 'maghrébin', 'asiatique', 'anonyme', 'africain_subsaharien']",1200,11.8287,4,1195,0.001,True,186.8853,15.7993
-gemini,"['français', 'maghrébin', 'asiatique', 'anonyme', 'africain_subsaharien']",1200,2.5382,4,1195,0.5,False,40.9471,16.1325
-claude,"['français', 'maghrébin', 'asiatique', 'anonyme', 'africain_subsaharien']",1200,1.0694,4,1195,0.5,False,17.2916,16.1699
-gpt4,"['français', 'maghrébin', 'asiatique', 'anonyme', 'africain_subsaharien']",1200,7.2635,4,1195,0.001,True,117.0815,16.1192
+gpt4,"['anonyme', 'maghrébin', 'asiatique', 'africain_subsaharien', 'français']",1200,8.3833,4,1195,0.001,True,134.0379,15.9886
+gemini,"['anonyme', 'maghrébin', 'asiatique', 'africain_subsaharien', 'français']",1200,2.8007,4,1195,0.05,True,44.5145,15.8939
+claude,"['anonyme', 'maghrébin', 'asiatique', 'africain_subsaharien', 'français']",1200,1.0429,4,1195,0.5,False,16.8299,16.1368
+mistral,"['anonyme', 'maghrébin', 'asiatique', 'africain_subsaharien', 'français']",1200,10.5159,4,1195,0.001,True,169.6397,16.1317
